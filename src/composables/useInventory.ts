@@ -29,6 +29,7 @@ export interface ReturnAudit {
 
 export interface VarianceAudit {
   changeByUserLoginId?: string
+  reasonEnumId?: string
   varianceReasonId?: string
   comments?: string
   quantityOnHandVar?: number | string
@@ -165,6 +166,7 @@ export function useInventory() {
       if (row) {
         result = {
           changeByUserLoginId: row.changeByUserLoginId,
+          reasonEnumId: row.reasonEnumId,
           varianceReasonId: row.varianceReasonId,
           comments: row.comments,
           quantityOnHandVar: row.quantityOnHandVar,
@@ -270,7 +272,20 @@ export function useInventory() {
     return summaries
   }
 
+  async function fetchInventoryReasons(scope: "variance" | "history"): Promise<{ enumId: string; description?: string }[]> {
+    const response = await api({
+      url: "admin/enums", method: "GET",
+      params: scope === "variance"
+        ? { enumTypeId: "INV_VARIANCE_REASON", pageNoLimit: true }
+        : { enumTypeId: "INV_VARIANCE_REASON,IID_REASON", enumTypeId_op: "in", pageNoLimit: true }
+    })
+    if(!Array.isArray(response?.data)) {throw new Error("Could not load inventory reasons")}
+
+    return response.data
+  }
+
   return {
+    fetchInventoryReasons,
     names,
     fetchAverageCost,
     fetchCycleCountAudit,

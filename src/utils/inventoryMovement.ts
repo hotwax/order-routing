@@ -22,7 +22,7 @@ import { buildAppUrl } from "@common";
  * The raw row only carries reference ids (orderId, physicalInventoryId, returnId, …) plus the
  * ATP/QOH/accounting deltas. Order *type* (sales vs transfer vs purchase) is not on the row, so the
  * caller resolves orderId → OrderSummary first (see orderRoutingStore.fetchOrderSummaries) and
- * passes the map in as context. reasonEnumId descriptions come from the IID_REASON enum set.
+ * passes the map in as context. reasonEnumId descriptions include ledger operations and historical variance causes.
  */
 
 export type MovementTypeKey =

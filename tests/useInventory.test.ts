@@ -25,6 +25,7 @@ describe("useInventory fetchVarianceAudit", () => {
           inventoryItemId: "INV1001",
           physicalInventoryId: "PI500",
           changeByUserLoginId: "test.user",
+          reasonEnumId: "DAMAGED",
           varianceReasonId: "VAR_FOUND",
           comments: "Found stock",
           quantityOnHandVar: 5,
@@ -44,11 +45,23 @@ describe("useInventory fetchVarianceAudit", () => {
 
     expect(result).toEqual({
       changeByUserLoginId: "test.user",
+      reasonEnumId: "DAMAGED",
       varianceReasonId: "VAR_FOUND",
       comments: "Found stock",
       quantityOnHandVar: 5,
       availableToPromiseVar: 5,
     });
+  });
+
+  it("reads business causes for posting and both catalogs for historical labels", async () => {
+    mocks.api.mockResolvedValue({ data: [] });
+    const { fetchInventoryReasons } = useInventory();
+    await fetchInventoryReasons("variance");
+    await fetchInventoryReasons("history");
+    expect(mocks.api.mock.calls.map(([request]) => request.params)).toEqual([
+      { enumTypeId: "INV_VARIANCE_REASON", pageNoLimit: true },
+      { enumTypeId: "INV_VARIANCE_REASON,IID_REASON", enumTypeId_op: "in", pageNoLimit: true },
+    ]);
   });
 
   it("encodes inventoryItemId when it contains special characters", async () => {

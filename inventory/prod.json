@@ -15,7 +15,7 @@
   "defaultVersion": "v2.6.1",
   "configuredEnvironment": "AppEnvProd",
   "defaultSource": "Hosting manifest",
-  "checkedAt": "2026-12-07T20:55:45.443Z",
+  "checkedAt": "2026-12-07T20:56:43.319Z",
   "deployedAt": "2026-12-07T20:55:42.196Z",
   "release": "sites/hotwax-order-routing/channels/live/releases/1796676942196000",
   "fileCount": 1009

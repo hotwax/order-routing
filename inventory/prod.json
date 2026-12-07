@@ -7,6 +7,7 @@
     "origin": "https://hotwax-order-routing.web.app"
   },
   "versions": [
+    "v2.6.2",
     "v2.6.1",
     "v2.6.0",
     "v2.5.0"
@@ -14,8 +15,8 @@
   "defaultVersion": "v2.6.1",
   "configuredEnvironment": "AppEnvProd",
   "defaultSource": "Hosting manifest",
-  "checkedAt": "2026-12-07T20:52:01.998Z",
-  "deployedAt": "2026-11-26T14:09:41.275Z",
-  "release": "sites/hotwax-order-routing/channels/live/releases/1795702181275000",
-  "fileCount": 848
+  "checkedAt": "2026-12-07T20:55:45.443Z",
+  "deployedAt": "2026-12-07T20:55:42.196Z",
+  "release": "sites/hotwax-order-routing/channels/live/releases/1796676942196000",
+  "fileCount": 1009
 }

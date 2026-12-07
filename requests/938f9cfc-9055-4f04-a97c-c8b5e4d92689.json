@@ -6,8 +6,79 @@
   "action": "publish",
   "version": "v2.6.2",
   "actor": "dt2patel",
-  "status": "running",
+  "status": "completed",
   "createdAt": "2026-12-07T20:51:57.928Z",
   "steps": [],
-  "runUrl": "https://github.com/hotwax/order-routing/actions/runs/47915435211"
+  "runUrl": "https://github.com/hotwax/order-routing/actions/runs/47915435211",
+  "plan": {
+    "schemaVersion": 1,
+    "id": "938f9cfc-9055-4f04-a97c-c8b5e4d92689",
+    "repo": "hotwax/order-routing",
+    "actor": "dt2patel",
+    "toolsSha": "d69255811270059b3953c128c1d9589352448f3f",
+    "action": "publish",
+    "environment": "prod",
+    "version": "v2.6.2",
+    "targetDefault": null,
+    "build": [
+      "v2.6.2"
+    ],
+    "added": [
+      "v2.6.2"
+    ],
+    "replaced": [],
+    "removed": [],
+    "retained": [
+      "v2.6.1",
+      "v2.6.0",
+      "v2.5.0",
+      "v2.6.2"
+    ],
+    "previousDefault": "v2.6.1",
+    "nextDefault": "v2.6.1",
+    "rootChanges": false,
+    "confirmation": "PUBLISH TO PRODUCTION",
+    "app": {
+      "id": "order-routing",
+      "repo": "hotwax/order-routing",
+      "name": "order-routing"
+    },
+    "target": {
+      "project": "digital-commerce-71eb8",
+      "site": "hotwax-order-routing",
+      "environment": "prod",
+      "origin": "https://hotwax-order-routing.web.app"
+    },
+    "baseFingerprint": "585dffe0b2bdf20f366730051ac5d255a84e80c25cc3886fdd7f897c5c855063",
+    "baseRelease": "sites/hotwax-order-routing/channels/live/releases/1795702181275000",
+    "sources": [
+      {
+        "version": "v2.6.2",
+        "appCommit": "337116c8a06db9746431ba79e2dfa2db15f05094",
+        "frameworkCommit": "2d81ce390bc5d45bf926fcea3a4ff5acbdd1254e",
+        "frameworkPin": "v1.13.3",
+        "appId": "ORDER_ROUTING",
+        "config": {
+          "appId": "ORDER_ROUTING",
+          "environmentTypeId": "AppEnvDev",
+          "buildVersion": ""
+        }
+      }
+    ],
+    "sourceCommits": [
+      {
+        "version": "v2.6.2",
+        "appCommit": "337116c8a06db9746431ba79e2dfa2db15f05094",
+        "frameworkCommit": "2d81ce390bc5d45bf926fcea3a4ff5acbdd1254e",
+        "frameworkPin": "v1.13.3",
+        "appId": "ORDER_ROUTING"
+      }
+    ],
+    "createdAt": "2026-12-07T20:52:03.788Z",
+    "expiresAt": "2026-12-07T21:52:03.788Z",
+    "writable": true,
+    "warnings": [],
+    "planSha": "f7429a37fbb66e87d70ce920a50b5c4b758f58b4"
+  },
+  "finishedAt": "2026-12-07T20:52:07.486Z"
 }

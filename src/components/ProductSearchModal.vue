@@ -183,15 +183,7 @@ async function openStyle(style: ProductSummary) {
   loadError.value = "";
   content.value?.$el?.scrollToTop?.();
   try {
-    let result = await fetchVariants(style.productId);
-    const loaded = [...result.variants];
-    let pageIndex = 0;
-    while(loaded.length < result.total) {
-      if(currentRequest !== requestId) {return;}
-      result = await fetchVariants(style.productId, { pageIndex: ++pageIndex });
-      if(!result.variants.length) {throw new Error("Incomplete variant results");}
-      loaded.push(...result.variants);
-    }
+    const loaded = await fetchVariants(style.productId);
     if(currentRequest !== requestId) {return;}
     variants.value = loaded;
   } catch {

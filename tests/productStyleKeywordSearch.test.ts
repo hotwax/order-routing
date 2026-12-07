@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const runSolrQuery = vi.hoisted(() => vi.fn());
+const api = vi.hoisted(() => vi.fn());
 const loggerError = vi.hoisted(() => vi.fn());
 const currentProductStore = vi.hoisted(() => ({ value: { productStoreId: "SANDBOX_STORE" } as any }));
 
 vi.mock("@common", () => ({
+  api,
+  commonUtil: { hasError: (response: any) => !!response.data?.errors },
   useSolrSearch: () => ({ runSolrQuery }),
   logger: { error: loggerError },
 }));
@@ -22,30 +25,22 @@ const grouped = (docs: any[], ngroups = docs.length) => ({ data: { grouped: { gr
 
 describe("useProductSearch.searchStyles", () => {
   beforeEach(() => {
+    api.mockReset();
     runSolrQuery.mockReset();
     loggerError.mockReset();
     currentProductStore.value = { productStoreId: "SANDBOX_STORE" };
   });
 
-  it("quotes and escapes exact product and parent identifiers", async () => {
+  it("quotes and escapes exact product identifiers", async () => {
     runSolrQuery.mockResolvedValue(solr([]));
-    const search = useProductSearch();
-    await search.fetchVariants('STYLE: 1"\\');
-    expect(runSolrQuery.mock.calls[0][0].json.filter).toContain('groupId:"STYLE: 1\\"\\\\"');
-    await search.fetchProductSummaries(["SKU:XS", "A OR B"]);
-    expect(runSolrQuery.mock.calls[1][0].json.filter).toContain('productId:("SKU:XS" OR "A OR B")');
+    await useProductSearch().fetchProductSummaries(["SKU:XS", "A OR B"]);
+    expect(runSolrQuery.mock.calls[0][0].json.filter).toContain('productId:("SKU:XS" OR "A OR B")');
   });
 
   it("keeps the store's configured identifiers during enrichment", async () => {
     runSolrQuery.mockResolvedValueOnce(solr([{ productId: "P1", internalName: "internal", goodIdentifications: ["SKU/ABC"] }]));
     const result = await useProductSearch().fetchProductSummaries(["P1"]);
     expect(result.P1).toMatchObject({ internalName: "internal", goodIdentifications: ["SKU/ABC"] });
-  });
-
-  it("requests later variant pages", async () => {
-    runSolrQuery.mockResolvedValueOnce(solr([{ productId: "V201" }], 201));
-    await useProductSearch().fetchVariants("STYLE", { pageIndex: 1 });
-    expect(runSolrQuery.mock.calls[0][0].json.params).toMatchObject({ rows: 200, start: 200 });
   });
 
   it("paginates distinct styles on the server instead of truncating variant matches", async () => {
@@ -147,12 +142,38 @@ describe("useProductSearch.searchStyles", () => {
       expect(runSolrQuery.mock.calls[0][0].json.filter).toEqual(["docType:PRODUCT", "isVirtual:true", 'productStoreIds:"SANDBOX_STORE"']);
     });
 
-    it("restricts a style's variants, so a foreign variant cannot be selected", async () => {
-      runSolrQuery.mockResolvedValueOnce(solr([]));
+    it("uses the selected parent's outgoing variant links and filters those products by store", async () => {
+      api.mockResolvedValue({ data: { associations: [
+        { productId: "US:Style", productIdTo: "US-SKU", productAssocTypeId: "PRODUCT_VARIANT" },
+        { productId: "US:Style", productIdTo: "US-SKU", productAssocTypeId: "PRODUCT_VARIANT" },
+        { productId: "US:Style", productIdTo: "OUTLET-SKU", productAssocTypeId: "PRODUCT_VARIANT" },
+        { productId: "US:Style", productIdTo: "SUBSTITUTE", productAssocTypeId: "PRODUCT_SUBSTITUTE" },
+        { productId: "OTHER", productIdTo: "US:Style", productAssocTypeId: "PRODUCT_VARIANT" },
+      ] } });
+      runSolrQuery.mockResolvedValueOnce(solr([{ productId: "US-SKU", groupId: "OUTLET-STYLE", sku: "SKU-XS" }]));
 
-      await useProductSearch().fetchVariants("M107431");
+      const variants = await useProductSearch().fetchVariants("US:Style");
 
-      expect(runSolrQuery.mock.calls[0][0].json.filter).toContain('productStoreIds:"SANDBOX_STORE"');
+      expect(api).toHaveBeenCalledWith({ url: "oms/products/US%3AStyle/associations", method: "get" });
+      expect(runSolrQuery.mock.calls[0][0].json.filter).toEqual([
+        "docType:PRODUCT", 'productStoreIds:"SANDBOX_STORE"', 'productId:("OUTLET-SKU" OR "US-SKU")',
+      ]);
+      expect(variants).toEqual([expect.objectContaining({ productId: "US-SKU", sku: "SKU-XS" })]);
+    });
+
+    it("loads a large style in bounded Solr batches", async () => {
+      const associations = Array.from({ length: 201 }, (_, i) => ({
+        productId: "STYLE", productIdTo: `V${String(i).padStart(3, "0")}`, productAssocTypeId: "PRODUCT_VARIANT",
+      }));
+      api.mockResolvedValue({ data: { associations } });
+      runSolrQuery.mockResolvedValueOnce(solr([])).mockResolvedValueOnce(solr([{ productId: "V200" }]));
+
+      const variants = await useProductSearch().fetchVariants("STYLE");
+
+      expect(api).toHaveBeenCalledTimes(1);
+      expect(runSolrQuery).toHaveBeenCalledTimes(2);
+      expect(runSolrQuery.mock.calls[1][0].json.filter).toContain('productId:("V200")');
+      expect(variants).toEqual([expect.objectContaining({ productId: "V200" })]);
     });
 
     // Before a store is chosen, scoping on an empty id would match nothing at all, which reads as a

@@ -1,4 +1,4 @@
-import { logger, useSolrSearch } from "@common";
+import { api, commonUtil, logger, useSolrSearch } from "@common";
 import { useAtpProductStore } from "@/store/atpProductStore";
 
 /**
@@ -23,6 +23,12 @@ export interface ProductSummary {
   productFeatures?: string[];
   internalName?: string;
   goodIdentifications?: any[];
+}
+
+interface ProductAssociation {
+  productId: string;
+  productIdTo: string;
+  productAssocTypeId: string;
 }
 
 // Solr rejects very long boolean clauses; enrich in batches well under the default maxBooleanClauses.
@@ -187,17 +193,33 @@ export function useProductSearch() {
     }
   }
 
-  /** List the variants of a style. Variants carry the parent's productId in groupId. */
-  async function fetchVariants(groupId: string, { pageIndex = 0, pageSize = 200 } = {}) {
-    if(!groupId) {return { variants: [], total: 0 };}
+  /** Use the selected parent's active OMS links. A shared variant's indexed groupId can point to another store's parent. */
+  async function fetchVariants(productId: string): Promise<ProductSummary[]> {
+    if(!productId) {return [];}
+    const scope = storeScope();
 
     try {
-      const resp = await query(
-        ["docType:PRODUCT", "isVariant:true", `groupId:${quoteIdentifier(groupId)}`, ...storeScope()],
-        { rows: pageSize, start: pageIndex * pageSize, sort: "productId asc" }
-      );
+      const resp = await api({ url: `oms/products/${encodeURIComponent(productId)}/associations`, method: "get" });
+      const associations: ProductAssociation[] = resp.data?.associations;
+      if(commonUtil.hasError(resp) || !Array.isArray(associations)) {
+        throw new Error("Failed to load active product associations");
+      }
 
-      return { variants: docsOf(resp).map(toSummary), total: numFoundOf(resp) };
+      const variantIds = [...new Set(associations
+        .filter(assoc => assoc.productId === productId && assoc.productAssocTypeId === "PRODUCT_VARIANT" && assoc.productIdTo)
+        .map(assoc => assoc.productIdTo))].sort();
+
+      const variants: ProductSummary[] = [];
+      for(let i = 0; i < variantIds.length; i += ENRICH_BATCH_SIZE) {
+        const batch = variantIds.slice(i, i + ENRICH_BATCH_SIZE);
+        const products = await query(
+          ["docType:PRODUCT", ...scope, `productId:(${batch.map(quoteIdentifier).join(" OR ")})`],
+          { rows: batch.length, sort: "productId asc" }
+        );
+        variants.push(...docsOf(products).map(toSummary));
+      }
+
+      return variants;
     } catch (err) {
       logger.error("Failed to fetch product variants", err);
       throw err;

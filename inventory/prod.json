@@ -12,11 +12,11 @@
     "v2.6.0",
     "v2.5.0"
   ],
-  "defaultVersion": "v2.6.1",
+  "defaultVersion": "v2.6.2",
   "configuredEnvironment": "AppEnvProd",
   "defaultSource": "Hosting manifest",
-  "checkedAt": "2026-12-07T20:56:43.319Z",
-  "deployedAt": "2026-12-07T20:55:42.196Z",
-  "release": "sites/hotwax-order-routing/channels/live/releases/1796676942196000",
-  "fileCount": 1009
+  "checkedAt": "2026-12-07T21:00:32.463Z",
+  "deployedAt": "2026-12-07T21:00:30.071Z",
+  "release": "sites/hotwax-order-routing/channels/live/releases/1796677230071000",
+  "fileCount": 1106
 }

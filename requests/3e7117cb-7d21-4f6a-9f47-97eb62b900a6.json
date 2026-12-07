@@ -6,8 +6,58 @@
   "action": "publish",
   "version": "v2.6.2",
   "actor": "dt2patel",
-  "status": "running",
+  "status": "completed",
   "createdAt": "2026-12-07T20:52:52.299Z",
-  "steps": [],
-  "runUrl": "https://github.com/hotwax/order-routing/actions/runs/47916382076"
+  "steps": [
+    {
+      "message": "Checking out v2.6.2",
+      "at": "2026-12-07T20:52:57.874Z"
+    },
+    {
+      "message": "Installing pinned dependencies for v2.6.2",
+      "at": "2026-12-07T20:52:59.256Z"
+    },
+    {
+      "message": "Building v2.6.2 version URL",
+      "at": "2026-12-07T20:53:07.091Z"
+    },
+    {
+      "message": "Uploading 163 built files",
+      "at": "2026-12-07T20:54:43.230Z"
+    },
+    {
+      "message": "Publishing verified Firebase deployment",
+      "at": "2026-12-07T20:55:42.406Z"
+    }
+  ],
+  "runUrl": "https://github.com/hotwax/order-routing/actions/runs/47916382076",
+  "deployment": {
+    "release": "sites/hotwax-order-routing/channels/live/releases/1796676942196000",
+    "version": "sites/hotwax-order-routing/versions/a37f1d40038e2fa8",
+    "previousVersion": "sites/hotwax-order-routing/versions/ace9dc27e749bcdf",
+    "files": 1009
+  },
+  "hosting": {
+    "available": true,
+    "target": {
+      "project": "digital-commerce-71eb8",
+      "site": "hotwax-order-routing",
+      "environment": "prod",
+      "origin": "https://hotwax-order-routing.web.app"
+    },
+    "versions": [
+      "v2.6.2",
+      "v2.6.1",
+      "v2.6.0",
+      "v2.5.0"
+    ],
+    "defaultVersion": "v2.6.1",
+    "configuredEnvironment": "AppEnvProd",
+    "defaultSource": "Hosting manifest",
+    "checkedAt": "2026-12-07T20:55:45.443Z",
+    "deployedAt": "2026-12-07T20:55:42.196Z",
+    "release": "sites/hotwax-order-routing/channels/live/releases/1796676942196000",
+    "fileCount": 1009
+  },
+  "finishedAt": "2026-12-07T20:55:47.249Z"
 }

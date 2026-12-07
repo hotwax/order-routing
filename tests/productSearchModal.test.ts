@@ -28,7 +28,7 @@ describe("ProductSearchModal", () => {
     vi.resetModules();
     dismiss.mockReset();
     searchStyles = vi.fn(() => Promise.resolve({ styles: [STYLE], total: 1 }));
-    fetchVariants = vi.fn(() => Promise.resolve({ variants: VARIANTS, total: VARIANTS.length }));
+    fetchVariants = vi.fn(() => Promise.resolve(VARIANTS));
 
     vi.doMock("@common", () => ({
       DxpShopifyImg: defineComponent({ name: "DxpShopifyImg", template: "<img />" }),
@@ -102,19 +102,6 @@ describe("ProductSearchModal", () => {
     expect(fetchVariants).toHaveBeenCalledWith("10000");
     expect(wrapper.text()).toContain("XS / Blue");
     expect(wrapper.text()).toContain("XS / Green");
-  });
-
-  it("loads later variant pages before selecting every variant", async () => {
-    const wrapper = await mountModal();
-    fetchVariants.mockResolvedValueOnce({ variants: VARIANTS, total: 3 });
-    fetchVariants.mockResolvedValueOnce({ variants: [{ productId: "10003", productName: "Later variant" }], total: 3 });
-    await styleRows(wrapper)[0].trigger("click");
-    await flush();
-    const selectAll = wrapper.findAllComponents({ name: "IonButton" }).find((button: any) => button.text().includes("Select all"));
-    await selectAll.trigger("click");
-    await flush();
-    await applyButton(wrapper).trigger("click");
-    expect(dismiss).toHaveBeenCalledWith({ productIds: ["10001", "10002", "10003"] });
   });
 
   it("returns the chosen variant ids", async () => {

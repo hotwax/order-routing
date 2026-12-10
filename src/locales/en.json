@@ -643,7 +643,6 @@
   "No archived rules": "No archived rules",
   "No available history for rule.": "No available history for {name} rule.",
   "No available history for this group": "No available history for this group",
-  "No available history for this job.": "No available history for this job.",
   "No available history for this route": "No available history for this route",
   "No Capacity": "No Capacity",
   "No capacity sets the fulfillment capacity to 0, preventing any new orders from being allocated to this facility. To add a fulfillment capacity to this facility, use the custom option.": "No capacity sets the fulfillment capacity to 0, preventing any new orders from being allocated to this facility.{space} To add a fulfillment capacity to this facility, use the custom option.",

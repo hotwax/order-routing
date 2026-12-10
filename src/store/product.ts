@@ -55,43 +55,36 @@ export const productStore = defineStore('product', {
       }
     },
     async fetchStock(shipGroup: Array<any>) {
-      const productIds = shipGroup.map((item: any) => item.productId)
+      if(!shipGroup?.length) {return;}
       const facilityId = shipGroup[0].facilityId
+      const productIds = [...new Set(shipGroup.map((item: any) => item.productId))]
+        .filter((productId: any) => productId && !this.stock[productId]?.[facilityId])
 
-      const fetchPromises = productIds.map(async (productId) => {
-        if(this.stock[productId]?.[facilityId]) {
-          return;
-        }
-  
-        try {
-          const payload = {
-            productId,
-            facilityId
-          }
-    
-          const resp: any = await api({
-            url: "service/getInventoryAvailableByFacility",
-            method: "post",
-            baseURL: commonUtil.getOmsURL(),
-            data: payload
-          });
-          if (!commonUtil.hasError(resp)) {
-            if(this.stock[productId]) {
-              this.stock[productId][facilityId] = resp.data
-            } else {
-              this.stock[productId] = {
-                [facilityId]: resp.data
-              }
+      if(!facilityId || !productIds.length) {return;}
+
+      try {
+        // One row per product at the facility, with the InventoryItem totals (0 when it has none)
+        const resp: any = await api({
+          url: "oms/productFacilities/inventory",
+          method: "GET",
+          params: { facilityId, productId: productIds.join(","), productId_op: "in", pageSize: productIds.length, pageIndex: 0 }
+        });
+        if(commonUtil.hasError(resp)) {throw resp.data;}
+
+        const rows = Array.isArray(resp.data) ? resp.data : []
+        productIds.forEach((productId: any) => {
+          const row = rows.find((row: any) => row.productId === productId)
+          this.stock[productId] = {
+            ...this.stock[productId],
+            [facilityId]: {
+              availableToPromiseTotal: row?.availableToPromise ?? 0,
+              quantityOnHandTotal: row?.quantityOnHand ?? 0
             }
-          } else {
-            throw resp.data;
           }
-        } catch (err) {
-          logger.error(err)
-        }
-      })
-
-      await Promise.all(fetchPromises);
+        })
+      } catch (err) {
+        logger.error("Failed to fetch product stock", err)
+      }
     },
     async clearProductState() {
       this.products = {};

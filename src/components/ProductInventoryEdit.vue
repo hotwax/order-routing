@@ -34,7 +34,7 @@
   </ion-content>
 
   <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-    <ion-fab-button @click="updateInventory()">
+    <ion-fab-button :disabled="!selectedVarianceReason" @click="updateInventory()">
       <ion-icon :icon="saveOutline" />
     </ion-fab-button>
   </ion-fab>
@@ -45,8 +45,10 @@ import { IonButton, IonButtons, IonContent, IonFab, IonFabButton, IonHeader, Ion
 import { closeOutline, saveOutline } from "ionicons/icons";
 import { api, commonUtil, logger, translate } from '@common';
 import { onMounted, ref } from "vue";
+import { useInventory } from "@/composables/useInventory";
 import { useUserStore } from "@/store/userStore";
 
+const { fetchInventoryReasons } = useInventory();
 const props = defineProps(["selectedProducts", "selectedFacility", "currentConfig"])
 
 const variance = ref(0) as any;
@@ -59,24 +61,14 @@ function closeModal() {
 }
 
 onMounted(async () => {
-  await getVarianceReasonEnums();
-})
-
-const getVarianceReasonEnums = async () => {
-  const resp = await api({
-    url: 'admin/enums',
-    method: 'GET',
-    params: {
-      enumTypeId: 'IID_REASON',
-      pageNoLimit: true
-    }
-  });
-  varianceReasons.value = resp?.data?.map((enumItem: any) => ({
-    label: enumItem.description,
-    value: enumItem.enumId
-  })) || [];
-
-};
+  try {
+    const reasons = await fetchInventoryReasons("variance");
+    varianceReasons.value = reasons.map(reason => ({ label: reason.description || reason.enumId, value: reason.enumId }));
+  } catch (error) {
+    logger.error("Could not load variance reasons", error);
+    commonUtil.showToast(translate("Could not load variance reasons."));
+  }
+});
 
 async function updateInventory() {
   if (!selectedVarianceReason.value) {
@@ -84,7 +76,6 @@ async function updateInventory() {
     return;
   }
   try {
-    console.log('props.selectedProducts', props.selectedProducts)
     const reasonEnumId = selectedVarianceReason.value;
     const varianceList = props.selectedProducts
       .map((item: any) => {
@@ -98,17 +89,16 @@ async function updateInventory() {
         };
       });
 
-    console.log('varianceList', varianceList)
-
-    await api({
+    const response = await api({
       url: "inventory-cycle-count/recordVariance",
       method: "POST",
       data: {
         partyId: useUserStore().current?.partyId || "",
         varianceList
       }
-    })
-    
+    });
+    if (commonUtil.hasError(response)) throw response;
+
     commonUtil.showToast(translate("Variance logged successfully."));
     modalController.dismiss({ updated: true })
   } catch (error) {

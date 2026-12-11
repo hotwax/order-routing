@@ -797,6 +797,9 @@
                       <template v-if="impactFor(m)?.data?.acceptedBy">
                         <dt>{{ translate("Variance accepted by") }}</dt><dd>{{ impactFor(m)?.data?.acceptedBy }}</dd>
                       </template>
+                      <template v-if="impactFor(m)?.data?.varianceReason">
+                        <dt>{{ translate("Variance reason") }}</dt><dd>{{ impactFor(m)?.data?.varianceReason }}</dd>
+                      </template>
                       <template v-if="impactFor(m)?.data?.loggedBy">
                         <dt>{{ translate("Logged by") }}</dt><dd>{{ impactFor(m)?.data?.loggedBy }}</dd>
                       </template>
@@ -979,6 +982,7 @@ interface MovementImpact {
   countedBy?: string;
   acceptedBy?: string;
   loggedBy?: string;
+  varianceReason?: string;
   rejectionReasonDesc?: string;
   returnOrderName?: string;  // order the return was raised against
   returnReason?: string;     // customer's return reason, not the inventory reason code
@@ -1081,7 +1085,7 @@ const addingFacilityId = ref("");
 const isHistoryLoading = ref(true); // starts true so the skeleton shows from mount through the first load (no empty-state flash); toggled by loadInventoryHistory thereafter
 const orderSummaries = ref<Record<string, any>>({}); // orderId -> { orderName, orderTypeId, ... }
 const returnSummaries = ref<Record<string, { orderName?: string; orderId?: string }>>({});
-const reasonDescById = ref<Record<string, string>>({}); // IID_REASON enumId -> description
+const reasonDescById = ref<Record<string, string>>({});
 const historyQuery = ref("");
 const activeTypeFilter = ref<string>("ALL");
 // Lazy per-row "business impact + who did it": resolved only when a row is expanded and cached per
@@ -1877,6 +1881,8 @@ async function resolveMovementImpact(m: any): Promise<MovementImpact | null> {
     if(!va) {return { empty: true };}
     const impact: MovementImpact = {};
     if(va.changeByUserLoginId) {impact.loggedBy = inventoryApi.displayName(va.changeByUserLoginId);}
+    const cause = va.reasonEnumId || va.varianceReasonId;
+    if(cause) {impact.varianceReason = reasonDescById.value[cause] || cause;}
     if(va.comments) {impact.comments = va.comments;}
 
     return isEmptyImpact(impact) ? { empty: true } : impact;
@@ -1885,21 +1891,14 @@ async function resolveMovementImpact(m: any): Promise<MovementImpact | null> {
   return null;
 }
 
-// IID_REASON enum descriptions (e.g. VAR_EXT_RESET → "External reset") for cycle-count/adjustment
+// Historical ledger rows can carry either an operation or a business reason. Resolve both for movement
 // rows. Fetched once per view; failures fall back to the raw enumId / row description.
 let reasonsLoaded = false;
 async function loadReasonEnums() {
   if(reasonsLoaded) {return;}
   try {
-    const resp = await api({
-      url: "admin/enums",
-      method: "GET",
-      params: { enumTypeId: "IID_REASON", pageNoLimit: true }
-    }) as any;
-    const map: Record<string, string> = {};
-    (resp?.data || []).forEach((enumItem: any) => {
-      if(enumItem?.enumId) {map[enumItem.enumId] = enumItem.description || enumItem.enumId;}
-    });
+    const reasons = await inventoryApi.fetchInventoryReasons("history");
+    const map = Object.fromEntries(reasons.map(reason => [reason.enumId, reason.description || reason.enumId]));
     reasonDescById.value = map;
     reasonsLoaded = true;
   } catch (err) {
